@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Generator Agent - Web Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+        }
+
+        .config {
+            color: #666;
+            font-size: 13px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 450px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        /* Input Section */
+        .input-section {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            position: sticky;
+            top: 20px;
+        }
+
+        .input-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 22px;
+        }
+
+        label {
+            display: block;
+            color: #555;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 150px;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            margin-bottom: 20px;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 14px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-weight: 600;
+        }
+
+        .generate-btn:hover:not(:disabled) {
+            background: #5568d3;
+        }
+
+        .generate-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .examples {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        .examples strong {
+            display: block;
+            margin-bottom: 10px;
+            color: #555;
+            font-size: 13px;
+        }
+
+        .example-btn {
+            display: inline-block;
+            padding: 6px 12px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 5px;
+            margin: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.3s;
+        }
+
+        .example-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        /* Output Section */
+        .output-section {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            display: none;
+            background: #f8f9fa;
+            padding: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .progress-bar.active {
+            display: block;
+        }
+
+        .progress-bar h3 {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        .progress-steps {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .progress-step {
+            flex: 1;
+            text-align: center;
+            position: relative;
+        }
+
+        .progress-step-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            color: #999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin: 0 auto 8px;
+            transition: all 0.3s;
+        }
+
+        .progress-step.completed .progress-step-circle {
+            background: #28a745;
+            color: white;
+        }
+
+        .progress-step.active .progress-step-circle {
+            background: #ffc107;
+            color: white;
+            animation: pulse 1.5s infinite;
+        }
+
+        .progress-step.error .progress-step-circle {
+            background: #dc3545;
+            color: white;
+        }
+
+        .progress-step-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .progress-step.active .progress-step-label {
+            color: #333;
+            font-weight: 600;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        /* Accordion Steps */
+        .accordion-container {
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+
+        .accordion-step {
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .accordion-step:last-child {
+            border-bottom: none;
+        }
+
+        .accordion-header {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background 0.3s;
+            user-select: none;
+        }
+
+        .accordion-header:hover {
+            background: #e9ecef;
+        }
+
+        .accordion-header.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .accordion-header.completed {
+            background: #d4edda;
+        }
+
+        .accordion-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex: 1;
+        }
+
+        .accordion-number {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #fff;
+            color: #667eea;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .accordion-header.active .accordion-number {
+            background: #fff;
+            color: #667eea;
+            animation: spin 2s linear infinite;
+        }
+
+        .accordion-header.completed .accordion-number {
+            background: #28a745;
+            color: white;
+        }
+
+        .accordion-title {
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .accordion-icon {
+            font-size: 20px;
+            transition: transform 0.3s;
+        }
+
+        .accordion-header.expanded .accordion-icon {
+            transform: rotate(180deg);
+        }
+
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-out;
+            background: white;
+        }
+
+        .accordion-content.expanded {
+            max-height: 2000px;
+        }
+
+        .accordion-body {
+            padding: 20px 30px 30px;
+        }
+
+        .detail-section {
+            margin-bottom: 20px;
+        }
+
+        .detail-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .detail-header {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .detail-content {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .code-box {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            line-height: 1.5;
+        }
+
+        .code-stats {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .code-stat {
+            padding: 8px 15px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .code-stat.yes {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .code-stat.no {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .loading-state {
+            text-align: center;
+            padding: 60px 30px;
+            color: #666;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(102, 126, 234, 0.2);
+            border-radius: 50%;
+            border-top-color: #667eea;
+            animation: spin 1s ease-in-out infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .completion-section {
+            padding: 30px;
+            text-align: center;
+        }
+
+        .completion-section h3 {
+            color: #28a745;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .files-list {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0;
+        }
+
+        .files-list li {
+            padding: 12px;
+            background: #f5f5f5;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .view-btn {
+            padding: 6px 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .view-btn:hover {
+            background: #5568d3;
+        }
+
+        .preview-btn {
+            padding: 12px 30px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .preview-btn:hover {
+            background: #218838;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .input-section {
+                position: relative;
+                top: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Code Generator Agent</h1>
+            <div class="config">
+                <span id="configInfo">Loading configuration...</span>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- Left: Input Section -->
+            <div class="input-section">
+                <h2>✨ Create Your Website</h2>
+                
+                <label for="userPrompt">What would you like to build?</label>
+                <textarea 
+                    id="userPrompt" 
+                    placeholder="Describe your website or web app...&#10;&#10;Example: Create a modern todo list app with add, delete, and complete functionality. Use a clean design with smooth animations.">
+                </textarea>
+
+                <label for="outputDir">Output Directory</label>
+                <input 
+                    type="text" 
+                    id="outputDir" 
+                    value="web_generated" 
+                    placeholder="Directory name for generated files">
+
+                <button class="generate-btn" id="generateBtn" onclick="generateCode()">
+                    Generate Code
+                </button>
+
+                <div class="examples">
+                    <strong>Quick Examples:</strong>
+                    <button class="example-btn" onclick="useExample(0)">Landing Page</button>
+                    <button class="example-btn" onclick="useExample(1)">Todo App</button>
+                    <button class="example-btn" onclick="useExample(2)">Calculator</button>
+                    <button class="example-btn" onclick="useExample(3)">Portfolio</button>
+                </div>
+            </div>
+
+            <!-- Right: Output Section -->
+            <div class="output-section">
+                <!-- Progress Bar -->
+                <div class="progress-bar" id="progressBar">
+                    <h3>Progress</h3>
+                    <div class="progress-steps" id="progressSteps"></div>
+                </div>
+
+                <!-- Accordion Container -->
+                <div class="accordion-container" id="accordionContainer">
+                    <div class="loading-state">
+                        <p style="font-size: 18px; color: #999;">
+                            Enter a prompt and click "Generate Code" to see the magic happen! ✨
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        console.log('[SCRIPT] JavaScript loaded successfully');
+        
+        const examples = [
+            "Create a modern landing page for a tech startup with a hero section, features grid with icons, and a contact form. Use a gradient background and modern design.",
+            "Build a todo list application with add, delete, and mark as complete functionality. Include local storage to persist tasks and smooth animations.",
+            "Create a calculator with basic operations (add, subtract, multiply, divide). Make it look like a modern iOS calculator with a dark theme.",
+            "Design a personal portfolio website with sections for About, Projects, Skills, and Contact. Include smooth scrolling and a professional design."
+        ];
+
+        // State management
+        let currentPlan = [];
+        let stepsData = {}; // Store all data for each step
+
+        function useExample(index) {
+            document.getElementById('userPrompt').value = examples[index];
+        }
+
+        // Load configuration on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            console.log('[SCRIPT] DOM Content Loaded');
+            
+            fetch('/api/config')
+                .then(res => res.json())
+                .then(data => {
+                    console.log('[SCRIPT] Config data:', data);
+                    document.getElementById('configInfo').textContent = 
+                        `Ollama: ${data.ollama_host} | Model: ${data.model}`;
+                })
+                .catch(err => {
+                    console.error('[SCRIPT] Config error:', err);
+                    document.getElementById('configInfo').textContent = 
+                        'Configuration: Error loading';
+                });
+        });
+
+        function initializeProgress(plan) {
+            currentPlan = plan;
+            const progressBar = document.getElementById('progressBar');
+            const progressSteps = document.getElementById('progressSteps');
+            
+            progressBar.classList.add('active');
+            progressSteps.innerHTML = '';
+            
+            plan.forEach((step, index) => {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'progress-step';
+                stepDiv.id = `progress-${index + 1}`;
+                stepDiv.innerHTML = `
+                    <div class="progress-step-circle">${index + 1}</div>
+                    <div class="progress-step-label">Step ${index + 1}</div>
+                `;
+                progressSteps.appendChild(stepDiv);
+                
+                // Initialize step data
+                stepsData[index + 1] = {
+                    title: step,
+                    thinking: '',
+                    prompt: '',
+                    system_message: '',
+                    response: '',
+                    result: null,
+                    status: 'pending'
+                };
+            });
+            
+            initializeAccordion(plan);
+        }
+
+        function initializeAccordion(plan) {
+            const container = document.getElementById('accordionContainer');
+            container.innerHTML = '';
+            
+            plan.forEach((step, index) => {
+                const stepNum = index + 1;
+                const accordionStep = document.createElement('div');
+                accordionStep.className = 'accordion-step';
+                accordionStep.id = `accordion-${stepNum}`;
+                
+                accordionStep.innerHTML = `
+                    <div class="accordion-header" onclick="toggleAccordion(${stepNum})">
+                        <div class="accordion-header-left">
+                            <div class="accordion-number">${stepNum}</div>
+                            <div class="accordion-title">${step}</div>
+                        </div>
+                        <div class="accordion-icon">▼</div>
+                    </div>
+                    <div class="accordion-content" id="content-${stepNum}">
+                        <div class="accordion-body" id="body-${stepNum}">
+                            <div class="loading-state">
+                                <p style="color: #999;">Waiting to execute...</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(accordionStep);
+            });
+        }
+
+        function toggleAccordion(stepNum) {
+            const header = document.querySelector(`#accordion-${stepNum} .accordion-header`);
+            const content = document.getElementById(`content-${stepNum}`);
+            
+            const isExpanded = content.classList.contains('expanded');
+            
+            if (isExpanded) {
+                content.classList.remove('expanded');
+                header.classList.remove('expanded');
+            } else {
+                content.classList.add('expanded');
+                header.classList.add('expanded');
+            }
+        }
+
+        function updateProgressStatus(stepNum, status) {
+            const progressStep = document.getElementById(`progress-${stepNum}`);
+            if (progressStep) {
+                progressStep.className = `progress-step ${status}`;
+            }
+        }
+
+        function updateAccordionHeader(stepNum, status) {
+            const header = document.querySelector(`#accordion-${stepNum} .accordion-header`);
+            if (header) {
+                header.classList.remove('active', 'completed', 'error');
+                if (status === 'in_progress' || status === 'active') {
+                    header.classList.add('active');
+                } else if (status === 'completed') {
+                    header.classList.add('completed');
+                } else if (status === 'error') {
+                    header.classList.add('error');
+                }
+            }
+        }
+
+        function updateStepBody(stepNum) {
+            const body = document.getElementById(`body-${stepNum}`);
+            const data = stepsData[stepNum];
+            
+            if (!data || !body) return;
+            
+            let html = '';
+            
+            // Thinking section
+            if (data.thinking) {
+                html += `
+                    <div class="detail-section">
+                        <div class="detail-header">🤔 Thinking</div>
+                        <div class="detail-content">${escapeHtml(data.thinking)}</div>
+                    </div>
+                `;
+            }
+            
+            // Prompt section
+            if (data.prompt) {
+                html += `
+                    <div class="detail-section">
+                        <div class="detail-header">📝 Prompt Sent to LLM</div>
+                        <div class="detail-content">
+                            <strong>System Message:</strong> ${escapeHtml(data.system_message)}<br>
+                            <strong>Length:</strong> ${data.prompt.length} characters
+                        </div>
+                        <div class="code-box" style="margin-top: 10px;">${escapeHtml(data.prompt)}</div>
+                    </div>
+                `;
+            }
+            
+            // Response section
+            if (data.response) {
+                html += `
+                    <div class="detail-section">
+                        <div class="detail-header">📤 LLM Response</div>
+                        <div class="detail-content">
+                            <strong>Length:</strong> ${data.response.length} characters
+                        </div>
+                        <div class="code-box" style="margin-top: 10px;">${escapeHtml(data.response)}</div>
+                    </div>
+                `;
+            }
+            
+            // Result section
+            if (data.result) {
+                html += `
+                    <div class="detail-section">
+                        <div class="detail-header">✅ Generated Code</div>
+                        <div class="code-stats">
+                            <span class="code-stat ${data.result.html_generated ? 'yes' : 'no'}">
+                                HTML: ${data.result.html_generated ? 'YES' : 'NO'}
+                            </span>
+                            <span class="code-stat ${data.result.css_generated ? 'yes' : 'no'}">
+                                CSS: ${data.result.css_generated ? 'YES' : 'NO'}
+                            </span>
+                            <span class="code-stat ${data.result.js_generated ? 'yes' : 'no'}">
+                                JS: ${data.result.js_generated ? 'YES' : 'NO'}
+                            </span>
+                        </div>
+                        ${data.result.explanation ? `
+                            <div class="detail-content" style="margin-top: 10px;">
+                                <strong>Explanation:</strong><br>
+                                ${escapeHtml(data.result.explanation)}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+            
+            // Error section
+            if (data.error) {
+                html += `
+                    <div class="detail-section">
+                        <div class="detail-header">❌ Error</div>
+                        <div class="detail-content" style="background: #f8d7da; color: #721c24;">
+                            ${escapeHtml(data.error)}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            body.innerHTML = html || '<div class="loading-state"><p style="color: #999;">Processing...</p></div>';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function handleEvent(event) {
+            console.log('[EVENT]', event.type, event.data);
+            
+            switch(event.type) {
+                case 'thinking':
+                    // Show initial thinking message
+                    break;
+                    
+                case 'plan':
+                    initializeProgress(event.data.plan);
+                    break;
+                    
+                case 'step_start':
+                    const stepNum = event.data.step_num;
+                    stepsData[stepNum].status = 'in_progress';
+                    stepsData[stepNum].thinking = event.data.step_description;
+                    updateProgressStatus(stepNum, 'active');
+                    updateAccordionHeader(stepNum, 'active');
+                    updateStepBody(stepNum);
+                    
+                    // Auto-expand current step
+                    const content = document.getElementById(`content-${stepNum}`);
+                    const header = document.querySelector(`#accordion-${stepNum} .accordion-header`);
+                    if (content && !content.classList.contains('expanded')) {
+                        content.classList.add('expanded');
+                        header.classList.add('expanded');
+                    }
+                    break;
+                    
+                case 'step_prompt':
+                    stepsData[event.data.step_num].prompt = event.data.prompt;
+                    stepsData[event.data.step_num].system_message = event.data.system_message;
+                    updateStepBody(event.data.step_num);
+                    break;
+                    
+                case 'step_response':
+                    stepsData[event.data.step_num].response = event.data.response;
+                    updateStepBody(event.data.step_num);
+                    break;
+                    
+                case 'step_complete':
+                    const completedStepNum = event.data.step_num;
+                    const status = event.data.error ? 'error' : 'completed';
+                    stepsData[completedStepNum].status = status;
+                    stepsData[completedStepNum].result = event.data.parsed_result;
+                    if (event.data.error) {
+                        stepsData[completedStepNum].error = event.data.error;
+                    }
+                    updateProgressStatus(completedStepNum, status);
+                    updateAccordionHeader(completedStepNum, status);
+                    updateStepBody(completedStepNum);
+                    break;
+                    
+                case 'complete':
+                    showCompletion(event.data);
+                    break;
+            }
+        }
+
+        function showCompletion(data) {
+            const container = document.getElementById('accordionContainer');
+            const completionDiv = document.createElement('div');
+            completionDiv.className = 'completion-section';
+            completionDiv.innerHTML = `
+                <h3>🎉 Generation Complete!</h3>
+                <p style="color: #666; margin-bottom: 20px;">Your website has been generated successfully.</p>
+                <strong style="display: block; margin-bottom: 10px;">Files Created:</strong>
+                <ul class="files-list">
+                    ${data.files_created.map(file => `
+                        <li>
+                            <span>${file}</span>
+                            <button class="view-btn" onclick="viewFile('${file.split('/').pop()}', '${data.output_dir}')">View</button>
+                        </li>
+                    `).join('')}
+                </ul>
+                <button class="preview-btn" onclick="previewSite('${data.output_dir}')">
+                    🚀 Preview Website
+                </button>
+            `;
+            container.appendChild(completionDiv);
+        }
+
+        function generateCode() {
+            console.log('[FRONTEND] Generate button clicked');
+            const prompt = document.getElementById('userPrompt').value.trim();
+            const outputDir = document.getElementById('outputDir').value.trim() || 'web_generated';
+            const generateBtn = document.getElementById('generateBtn');
+            const container = document.getElementById('accordionContainer');
+            const progressBar = document.getElementById('progressBar');
+            
+            if (!prompt) {
+                alert('Please enter a prompt');
+                return;
+            }
+            
+            // Reset state
+            currentPlan = [];
+            stepsData = {};
+            container.innerHTML = '<div class="loading-state"><div class="spinner"></div><p style="font-size: 16px; color: #667eea; margin-top: 20px;"><strong>Agent is thinking...</strong></p><p style="color: #999; margin-top: 10px;">Creating a plan for your request</p></div>';
+            progressBar.classList.remove('active');
+            
+            // Disable button
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<span class="spinner"></span> Generating...';
+            
+            // Start streaming
+            fetch('/api/generate-stream', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'text/event-stream'
+                },
+                body: JSON.stringify({ prompt: prompt, output_dir: outputDir })
+            })
+            .then(response => {
+                console.log('[FRONTEND] Stream response received');
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+                
+                function readStream() {
+                    reader.read().then(({ done, value }) => {
+                        if (done) {
+                            console.log('[FRONTEND] Stream complete');
+                            generateBtn.disabled = false;
+                            generateBtn.textContent = 'Generate Code';
+                            return;
+                        }
+                        
+                        buffer += decoder.decode(value, { stream: true });
+                        
+                        const lines = buffer.split('\n\n');
+                        buffer = lines.pop();
+                        
+                        lines.forEach(line => {
+                            if (line.startsWith('data: ')) {
+                                const data = line.substring(6);
+                                
+                                try {
+                                    const event = JSON.parse(data);
+                                    
+                                    if (event.type === 'done') {
+                                        handleEvent({
+                                            type: 'complete',
+                                            data: event.data
+                                        });
+                                        generateBtn.disabled = false;
+                                        generateBtn.textContent = 'Generate Code';
+                                    } else if (event.type === 'error') {
+                                        container.innerHTML = `<div class="completion-section">
+                                            <h3 style="color: #dc3545;">❌ Error</h3>
+                                            <div class="detail-content" style="background: #f8d7da; color: #721c24; text-align: left;">
+                                                ${escapeHtml(event.data.error)}
+                                            </div>
+                                        </div>`;
+                                        generateBtn.disabled = false;
+                                        generateBtn.textContent = 'Generate Code';
+                                    } else {
+                                        handleEvent(event);
+                                    }
+                                } catch (err) {
+                                    console.error('[FRONTEND] Error parsing event:', err);
+                                }
+                            }
+                        });
+                        
+                        readStream();
+                    }).catch(err => {
+                        console.error('[FRONTEND] Stream read error:', err);
+                        generateBtn.disabled = false;
+                        generateBtn.textContent = 'Generate Code';
+                    });
+                }
+                
+                readStream();
+            })
+            .catch(err => {
+                console.error('[FRONTEND] Fetch error:', err);
+                container.innerHTML = `<div class="completion-section">
+                    <h3 style="color: #dc3545;">❌ Connection Error</h3>
+                    <div class="detail-content" style="background: #f8d7da; color: #721c24; text-align: left;">
+                        ${err.message}<br><br>
+                        <strong>Please check:</strong><br>
+                        • Server is running (python web_app.py)<br>
+                        • Ollama is running (ollama serve)<br>
+                        • Check browser console for details
+                    </div>
+                </div>`;
+                generateBtn.disabled = false;
+                generateBtn.textContent = 'Generate Code';
+            });
+        }
+
+        function viewFile(filename, dir) {
+            fetch(`/api/view/${filename}?dir=${dir}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) {
+                        alert('Error: ' + data.error);
+                    } else {
+                        const win = window.open('', '_blank');
+                        win.document.write(`
+                            <html>
+                            <head>
+                                <title>${data.filename}</title>
+                                <style>
+                                    body { font-family: monospace; padding: 20px; background: #f5f5f5; }
+                                    pre { background: white; padding: 20px; border-radius: 5px; overflow-x: auto; }
+                                </style>
+                            </head>
+                            <body>
+                                <h2>${data.filename}</h2>
+                                <pre>${data.content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+                            </body>
+                            </html>
+                        `);
+                    }
+                });
+        }
+
+        function previewSite(dir) {
+            window.open(`/preview/index.html?dir=${dir}`, '_blank');
+        }
+
+        // Allow Ctrl+Enter in textarea to submit
+        document.getElementById('userPrompt').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                generateCode();
+            }
+        });
+    </script>
+</body>
+</html>
+
